@@ -1,0 +1,33 @@
+name: Publicar downloads do Movitta iFood
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag da release com os quatro pacotes (vX.Y.Z)
+        required: true
+        type: string
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: movitta-ifood-downloads
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validar pacotes, gerar links e publicar versão estável
+        run: node scripts/publish-release.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name }}
