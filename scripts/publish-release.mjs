@@ -9,11 +9,13 @@ const tag = process.env.RELEASE_TAG;
 if (!/^[\w.-]+\/[\w.-]+$/.test(repository || '') || !/^v\d+\.\d+\.\d+$/.test(tag || '')) throw Error('Repositório ou tag inválidos. Use vX.Y.Z.');
 const gh = args => execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 4_000_000 });
 const version = tag.slice(1);
-const release = JSON.parse(gh(['api', `repos/${repository}/releases/tags/${tag}`]));
+// Drafts may not resolve through /releases/tags until their tag is published.
+const stable = JSON.parse(gh(['api', `repos/${repository}/releases?per_page=100`]));
+const release = stable.find(item => item.tag_name === tag);
+if (!release) throw Error('Crie primeiro uma release com essa tag e envie os quatro pacotes.');
 if (release.prerelease) throw Error('Uma prévia não pode substituir os downloads estáveis.');
 const project = JSON.parse(gh(['api', `repos/${repository}`]));
 if (project.private) throw Error('O repositório de distribuição precisa ser público.');
-const stable = JSON.parse(gh(['api', `repos/${repository}/releases?per_page=100`]));
 const compare = (a, b) => {
   const left = a.replace(/^v/, '').split('.').map(Number), right = b.replace(/^v/, '').split('.').map(Number);
   for (let i = 0; i < 3; i++) if (left[i] !== right[i]) return left[i] - right[i];
